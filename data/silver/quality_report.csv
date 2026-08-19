@@ -1,0 +1,4 @@
+dataset,raw_rows,silver_rows,missing_coordinates
+siniestros,11573,11571,0
+semaforos,1746,1744,0
+fotodeteccion_proxy,258,254,0

@@ -1,0 +1,4 @@
+test,null_hypothesis,statistic,p_value,decision_alpha_05
+Fatalidad vs. semáforo <=100m,La proporción de muertes es igual dentro y fuera de 100m,2.2435850537873403,0.1341695869500049,No rechazar H0
+Riesgo alto vs. fiscalización proxy alta,El riesgo alto es independiente de la intensidad proxy de control,7.598009344725952,0.005843278080642532,Rechazar H0
+Siniestros por celda regulada vs. no regulada,Las distribuciones de siniestros por celda son iguales,268537.5,8.943335554372874e-64,Rechazar H0
