@@ -1,14 +1,14 @@
 {
   "architecture": {
-    "bronze": "/home/vydi/DataJam/data/bronze",
-    "silver": "/home/vydi/DataJam/data/silver",
-    "gold": "/home/vydi/DataJam/data/gold"
+    "bronze": "C:\\Users\\USER\\Documents\\UNIVERSIDAD\\8 semestre\\DataJam-Lentos-y-Lau\\data\\bronze",
+    "silver": "C:\\Users\\USER\\Documents\\UNIVERSIDAD\\8 semestre\\DataJam-Lentos-y-Lau\\data\\silver",
+    "gold": "C:\\Users\\USER\\Documents\\UNIVERSIDAD\\8 semestre\\DataJam-Lentos-y-Lau\\data\\gold"
   },
   "period": "2025",
   "fiscalization_measure": "approved photo-enforcement locations proxy; not observed ticket counts",
   "grid_size_degrees": 0.005,
   "outputs": [
-    "outputs/diagnostico_espacial_2025.png",
-    "outputs/kernel_siniestros_semaforos_2025.png"
+    "outputs\\diagnostico_espacial_2025.png",
+    "outputs\\kernel_siniestros_semaforos_2025.png"
   ]
 }
