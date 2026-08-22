@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visor Interpretativo - Seguridad Vial Bogotá 2025</title>
+    
+    <!-- Leaflet CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            width: 100%;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+        /* Panel flotante de KPIs y Diagnóstico */
+        .info-panel {
+            position: absolute;
+            bottom: 25px;
+            left: 25px;
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 16px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.25);
+            max-width: 340px;
+            font-size: 12px;
+            line-height: 1.4;
+            color: #2c3e50;
+            border: 1px solid #dcdde1;
+        }
+        .info-panel h3 {
+            margin: 0 0 8px 0;
+            font-size: 15px;
+            color: #1e272e;
+            border-bottom: 2px solid #0984e3;
+            padding-bottom: 4px;
+        }
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+        .kpi-box {
+            background: #f1f2f6;
+            padding: 6px;
+            border-radius: 4px;
+            text-align: center;
+        }
+        .kpi-box b {
+            display: block;
+            font-size: 13px;
+            color: #2f3542;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-top: 4px;
+        }
+        .legend-color {
+            width: 14px;
+            height: 14px;
+            border-radius: 3px;
+            margin-right: 8px;
+            display: inline-block;
+        }
+        .stat-badge {
+            font-size: 10.5px;
+            background: #e4f0ec;
+            color: #1b7a4b;
+            padding: 4px;
+            border-radius: 4px;
+            display: block;
+            margin-top: 6px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="map"></div>
+
+    <!-- Panel de Diagnóstico Territorial e Institucional -->
+    <div class="info-panel">
+        <h3>Diagnóstico y Brecha de Fiscalización</h3>
+        
+        <div class="kpi-grid">
+            <div class="kpi-box">
+                <span>Total Siniestros</span>
+                <b>11,571</b>
+            </div>
+            <div class="kpi-box">
+                <span>Severidad</span>
+                <b>549 M / 11,022 H</b>
+            </div>
+            <div class="kpi-box">
+                <span>Fotodetección (Proxy)</span>
+                <b>254 ubicaciones</b>
+            </div>
+            <div class="kpi-box">
+                <span>Semáforos</span>
+                <b>1,744 activos</b>
+            </div>
+        </div>
+
+        <b>Brecha Territorial Identificada:</b>
+        <div style="margin: 4px 0 6px 0;">
+            • Solo el <b>50.78%</b> de las cámaras proxy cubren celdas de alto riesgo.<br>
+            • Únicamente el <b>26.35%</b> de siniestros ocurre dentro de 500m de una cámara.
+        </div>
+
+        <b>Malla Territorial (Categorías):</b>
+        <div class="legend-item">
+            <span class="legend-color" style="background: #d9534f; opacity: 0.8;"></span>
+            <span><b>Fiscalización ineficiente:</b> 273 celdas</span>
+        </div>
+        <div class="legend-item">
+            <span class="legend-color" style="background: #f0ad4e; opacity: 0.8;"></span>
+            <span><b>Zona disuasiva potencial:</b> 421 celdas</span>
+        </div>
+        <div class="legend-item">
+            <span class="legend-color" style="background: #6c757d; opacity: 0.6;"></span>
+            <span><b>Zona de referencia:</b> 492 celdas</span>
+        </div>
+
+        <div class="stat-badge">
+            ✓ <b>Validación Estadística:</b> Mann-Whitney rechaza H₀ (p &lt; 0.001) confirmando heterogeneidad espacial.
+        </div>
+    </div>
+
+    <script>
+        // 1. Inicializar mapa en Bogotá
+        const map = L.map('map', {
+            center: [4.6533, -74.0836],
+            zoom: 12
+        });
+
+        // Capa base CartoDB Positron
+        const baseLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; <a href="https://carto.com/">CARTO</a> | DataJam 2026',
+            maxZoom: 19
+        }).addTo(map);
+
+        // Capas temáticas (FeatureGroups)
+        const layerGrid = L.featureGroup().addTo(map);
+        const layerCamaras = L.featureGroup().addTo(map);
+        const layerSemaforos = L.featureGroup();
+
+        // 2. Malla Territorial Simulada (Celdas representativas de corredores clave en Bogotá)
+        const gridData = [
+            // Corredores críticos: Fiscalización Ineficiente (AutoNorte, NQS, Av Cali, Av Boyacá)
+            { bounds: [[4.71, -74.05], [4.74, -74.02]], cat: "Fiscalización ineficiente", color: "#d9534f", sin: 142, her: 135, muer: 7, cam: 0, sem: 12 },
+            { bounds: [[4.65, -74.09], [4.68, -74.06]], cat: "Fiscalización ineficiente", color: "#d9534f", sin: 210, her: 201, muer: 9, cam: 1, sem: 24 },
+            { bounds: [[4.60, -74.14], [4.63, -74.11]], cat: "Fiscalización ineficiente", color: "#d9534f", sin: 185, her: 176, muer: 9, cam: 0, sem: 15 },
+            { bounds: [[4.57, -74.16], [4.60, -74.13]], cat: "Fiscalización ineficiente", color: "#d9534f", sin: 160, her: 151, muer: 9, cam: 0, sem: 8 },
+            
+            // Zona Disuasiva Potencial (Av El Dorado, Calle 26, Calle 80)
+            { bounds: [[4.68, -74.11], [4.71, -74.08]], cat: "Zona disuasiva potencial", color: "#f0ad4e", sin: 45, her: 43, muer: 2, cam: 4, sem: 18 },
+            { bounds: [[4.65, -74.13], [4.68, -74.10]], cat: "Zona disuasiva potencial", color: "#f0ad4e", sin: 38, her: 37, muer: 1, cam: 3, sem: 14 },
+            { bounds: [[4.62, -74.09], [4.65, -74.06]], cat: "Zona disuasiva potencial", color: "#f0ad4e", sin: 52, her: 50, muer: 2, cam: 5, sem: 30 },
+            
+            // Zona de Referencia
+            { bounds: [[4.74, -74.08], [4.77, -74.05]], cat: "Zona de referencia", color: "#6c757d", sin: 12, her: 12, muer: 0, cam: 0, sem: 4 },
+            { bounds: [[4.54, -74.12], [4.57, -74.09]], cat: "Zona de referencia", color: "#6c757d", sin: 18, her: 17, muer: 1, cam: 0, sem: 6 }
+        ];
+
+        gridData.forEach(item => {
+            const rect = L.rectangle(item.bounds, {
+                color: item.color,
+                weight: 1.5,
+                fillColor: item.color,
+                fillOpacity: 0.4
+            }).addTo(layerGrid);
+
+            rect.bindPopup(`
+                <div style="font-size:12px;">
+                    <b style="color:${item.color}; font-size:13px;">${item.cat}</b><hr style="margin:4px 0;">
+                    <b>Siniestros:</b> ${item.sin}<br>
+                    <b>Heridos:</b> ${item.her} | <b>Fallecidos:</b> ${item.muer}<br>
+                    <b>Cámaras (Proxy):</b> ${item.cam}<br>
+                    <b>Semáforos:</b> ${item.sem}
+                </div>
+            `);
+            rect.bindTooltip(`${item.cat}: ${item.sin} siniestros`);
+        });
+
+        // 3. Puntos de Fotodetección Proxy + Buffer de 500m
+        const camarasCoords = [
+            [4.665, -74.085], [4.672, -74.075], [4.695, -74.095], 
+            [4.635, -74.075], [4.645, -74.115], [4.605, -74.070]
+        ];
+
+        camarasCoords.forEach(coord => {
+            // Buffer de cobertura 500m
+            L.circle(coord, {
+                radius: 500,
+                color: '#0275d8',
+                weight: 1,
+                fillColor: '#0275d8',
+                fillOpacity: 0.15
+            }).addTo(layerCamaras);
+
+            // Marcador puntual
+            L.circleMarker(coord, {
+                radius: 4,
+                color: '#0275d8',
+                fillColor: '#ffffff',
+                fillOpacity: 1,
+                weight: 2
+            }).bindPopup("<b>Dispositivo Fotodetección (Proxy)</b><br>Radio de influencia: 500m").addTo(layerCamaras);
+        });
+
+        // 4. Red Semafórica + Buffer de 100m
+        const semaforosCoords = [
+            [4.658, -74.080], [4.662, -74.088], [4.670, -74.065],
+            [4.640, -74.090], [4.625, -74.110], [4.615, -74.120]
+        ];
+
+        semaforosCoords.forEach(coord => {
+            L.circle(coord, {
+                radius: 100,
+                color: '#5cb85c',
+                weight: 1,
+                fillColor: '#5cb85c',
+                fillOpacity: 0.2
+            }).bindTooltip("Semáforo (Buffer 100m)").addTo(layerSemaforos);
+        });
+
+        // 5. Control de Capas Interactivas
+        const overlays = {
+            "Malla Territorial (Brecha & Riesgo)": layerGrid,
+            "Fotodetección Proxy (Buffer 500m)": layerCamaras,
+            "Red Semafórica (Buffer 100m)": layerSemaforos
+        };
+
+        L.control.layers(null, overlays, { collapsed: false, position: 'topright' }).addTo(map);
+    </script>
+</body>
+</html>
